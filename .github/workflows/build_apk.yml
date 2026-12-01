@@ -16,8 +16,8 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
+    - name: Accept Android Licenses
+      run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
     - name: Generate Complete Android Project
       run: |
@@ -136,7 +136,7 @@ jobs:
         </RelativeLayout>
         EOF
 
-        # 8. MainActivity.java (Ganti URL di bawah sesuai kebutuhan)
+        # 8. MainActivity.java
         cat << 'EOF' > app/src/main/java/com/example/app/MainActivity.java
         package com.example.app;
 
