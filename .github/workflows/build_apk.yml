@@ -19,7 +19,7 @@ jobs:
     - name: Accept Android Licenses
       run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-    - name: Generate Complete Android Project
+    - name: Generate Project and Build
       run: |
         mkdir -p app/src/main/java/com/example/app
         mkdir -p app/src/main/res/layout
@@ -45,10 +45,22 @@ jobs:
         include ':app'
         EOF
 
-        # 2. build.gradle (root)
+        # 2. build.gradle (root) menggunakan AGP 7.4.2 yang sangat stabil
         cat << 'EOF' > build.gradle
-        plugins {
-            id 'com.android.application' version '8.2.2' apply false
+        buildscript {
+            repositories {
+                google()
+                mavenCentral()
+            }
+            dependencies {
+                classpath 'com.android.tools.build:gradle:7.4.2'
+            }
+        }
+        allprojects {
+            repositories {
+                google()
+                mavenCentral()
+            }
         }
         EOF
 
@@ -61,18 +73,16 @@ jobs:
 
         # 4. app/build.gradle
         cat << 'EOF' > app/build.gradle
-        plugins {
-            id 'com.android.application'
-        }
+        apply plugin: 'com.android.application'
 
         android {
             namespace 'com.example.app'
-            compileSdk 34
+            compileSdk 33
 
             defaultConfig {
                 applicationId "com.example.app"
-                minSdk 24
-                targetSdk 34
+                minSdk 21
+                targetSdk 33
                 versionCode 1
                 versionName "1.0"
             }
@@ -83,14 +93,14 @@ jobs:
                 }
             }
             compileOptions {
-                sourceCompatibility JavaVersion.VERSION_17
-                targetCompatibility JavaVersion.VERSION_17
+                sourceCompatibility JavaVersion.VERSION_11
+                targetCompatibility JavaVersion.VERSION_11
             }
         }
 
         dependencies {
             implementation 'androidx.appcompat:appcompat:1.6.1'
-            implementation 'com.google.android.material:material:1.11.0'
+            implementation 'com.google.android.material:material:1.9.0'
         }
         EOF
 
@@ -137,6 +147,10 @@ jobs:
         EOF
 
         # 8. MainActivity.java
+        cat << 'EOF' > app/src/main/java/com/example/app/MainActivity.php
+        package com.example.app;
+        EOF
+
         cat << 'EOF' > app/src/main/java/com/example/app/MainActivity.java
         package com.example.app;
 
@@ -174,8 +188,9 @@ jobs:
         }
         EOF
 
-    - name: Build Debug APK
-      run: gradle assembleDebug
+        # Generate gradle wrapper v7.5 agar stabil dan tidak error 429
+        gradle wrapper --gradle-version 7.5
+        ./gradlew assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
