@@ -20,11 +20,10 @@ jobs:
         java-version: '17'
 
     - name: Build Debug APK with Gradle
-      working-directory: zandk
       run: gradle assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: app-debug
-        path: zandk/app/build/outputs/apk/debug/app-debug.apk
+        path: app/build/outputs/apk/debug/app-debug.apk
