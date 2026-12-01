@@ -1,0 +1,81 @@
+name: Build ZAN STORE DK APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: sdkmanager "platform-tools" "build-tools;35.0.0"
+
+      - name: Download Apktool
+        run: |
+          mkdir -p "$RUNNER_TEMP/apktool"
+          curl -fsSL \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar \
+            -o "$RUNNER_TEMP/apktool/apktool.jar"
+
+      # Temporary signing key: APK installs, but future builds will not update
+      # an installation signed with a different temporary key.
+      - name: Create temporary signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/zanstore-build.jks" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias zanstore \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=ZAN STORE DK, O=ZAN STORE, C=ID"
+        env:
+          KEYSTORE_PASSWORD: zanstore-temp-build
+          KEY_PASSWORD: zanstore-temp-build
+
+      - name: Build and sign APK
+        run: |
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          chmod +x tools/build.sh
+          tools/build.sh
+        env:
+          APKTOOL_JAR: ${{ runner.temp }}/apktool/apktool.jar
+          KEYSTORE_PATH: ${{ runner.temp }}/zanstore-build.jks
+          KEYSTORE_PASSWORD: zanstore-temp-build
+          KEY_ALIAS: zanstore
+          KEY_PASSWORD: zanstore-temp-build
+
+      - name: Check APK output
+        run: |
+          test -s dist/ZANSTORE_DK.apk
+          file dist/ZANSTORE_DK.apk
+
+      # GitHub creates a downloadable ZIP containing this APK file.
+      # Do not upload the whole dist folder or a Pages artifact.
+      - name: Upload APK as ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZANSTORE_DK_APK
+          path: dist/ZANSTORE_DK.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          
