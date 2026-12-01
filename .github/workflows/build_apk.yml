@@ -21,12 +21,31 @@ jobs:
 
     - name: Build Debug APK
       run: |
-        # Periksa apakah ada build.gradle di root, jika tidak buat file build dasar otomatis agar tidak error
+        # Buat file settings.gradle dengan pluginManagement agar Gradle tahu sumber repositori plugin
+        cat << 'EOF' > settings.gradle
+        pluginManagement {
+            repositories {
+                google()
+                mavenCentral()
+                gradlePluginPortal()
+            }
+        }
+        dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+            repositories {
+                google()
+                mavenCentral()
+            }
+        }
+        rootProject.name = "MyApp"
+        include ':app'
+        EOF
+
+        # Pastikan build.gradle root ada
         if [ ! -f "build.gradle" ]; then
-          echo "Membuat konfigurasi Gradle otomatis..."
           echo "plugins { id 'com.android.application' version '8.1.1' apply false }" > build.gradle
         fi
-        
+
         gradle assembleDebug
 
     - name: Upload APK
