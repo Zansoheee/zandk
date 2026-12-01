@@ -45,7 +45,7 @@ jobs:
         include ':app'
         EOF
 
-        # 2. build.gradle (root) menggunakan AGP 8.1.4 yang stabil
+        # 2. build.gradle (root)
         cat << 'EOF' > build.gradle
         plugins {
             id 'com.android.application' version '8.1.4' apply false
@@ -174,8 +174,10 @@ jobs:
         }
         EOF
 
-        # Langsung jalankan build dengan gradle tanpa perintah wrapper
-        gradle assembleDebug
+        # Generate Wrapper Gradle versi 8.1.1 yang kompatibel dan jalankan build
+        gradle wrapper --gradle-version 8.1.1
+        chmod +x gradlew
+        ./gradlew assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
