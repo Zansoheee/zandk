@@ -25,7 +25,7 @@ jobs:
         mkdir -p app/src/main/res/layout
         mkdir -p app/src/main/res/values
 
-        # 1. settings.gradle
+        # 1. settings.gradle (Pusat repositori plugin & dependencies)
         cat << 'EOF' > settings.gradle
         pluginManagement {
             repositories {
@@ -45,22 +45,10 @@ jobs:
         include ':app'
         EOF
 
-        # 2. build.gradle (root) menggunakan AGP 7.4.2 yang sangat stabil
+        # 2. build.gradle (root - bersih tanpa blok repositories)
         cat << 'EOF' > build.gradle
-        buildscript {
-            repositories {
-                google()
-                mavenCentral()
-            }
-            dependencies {
-                classpath 'com.android.tools.build:gradle:7.4.2'
-            }
-        }
-        allprojects {
-            repositories {
-                google()
-                mavenCentral()
-            }
+        plugins {
+            id 'com.android.application' version '7.4.2' apply false
         }
         EOF
 
@@ -73,7 +61,9 @@ jobs:
 
         # 4. app/build.gradle
         cat << 'EOF' > app/build.gradle
-        apply plugin: 'com.android.application'
+        plugins {
+            id 'com.android.application'
+        }
 
         android {
             namespace 'com.example.app'
@@ -147,10 +137,6 @@ jobs:
         EOF
 
         # 8. MainActivity.java
-        cat << 'EOF' > app/src/main/java/com/example/app/MainActivity.php
-        package com.example.app;
-        EOF
-
         cat << 'EOF' > app/src/main/java/com/example/app/MainActivity.java
         package com.example.app;
 
@@ -188,7 +174,7 @@ jobs:
         }
         EOF
 
-        # Generate gradle wrapper v7.5 agar stabil dan tidak error 429
+        # Setel Gradle Wrapper dan Build APK
         gradle wrapper --gradle-version 7.5
         ./gradlew assembleDebug
 
@@ -197,3 +183,4 @@ jobs:
       with:
         name: app-debug
         path: app/build/outputs/apk/debug/app-debug.apk
+        
